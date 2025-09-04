@@ -1,0 +1,37 @@
+const express = require('express');
+const router = express.Router();
+const {
+  createGroup,
+  getUserGroups,
+  getGroup,
+  addGroupExpense,
+  getGroupExpenses,
+  getGroupBalances,
+  createSettlement,
+  completeSettlement
+} = require('../controllers/groupController');
+const { authenticate, checkGroupLimit } = require('../middleware/auth');
+const { validate, sanitizeInput } = require('../middleware/validation');
+const { generalLimiter } = require('../middleware/rateLimiter');
+const { groupSchema, groupExpenseSchema, settlementSchema } = require('../utils/validators');
+
+// Apply middleware to all routes
+router.use(authenticate);
+router.use(sanitizeInput);
+router.use(generalLimiter);
+
+// Group management
+router.post('/', checkGroupLimit, createGroup);
+router.get('/', getUserGroups);
+router.get('/:id', getGroup);
+
+// Group expenses
+router.post('/:groupId/expenses', addGroupExpense);
+router.get('/:groupId/expenses', getGroupExpenses);
+
+// Group balances and settlements
+router.get('/:groupId/balances', getGroupBalances);
+router.post('/:groupId/settlements', validate(settlementSchema), createSettlement);
+router.post('/settlements/:settlementId/complete', completeSettlement);
+
+module.exports = router;
